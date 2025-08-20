@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Elite Football Recruiting</title>
+  <style>
+    :root{
+      --bg:#f8fafc; 
+      --card:#ffffff; 
+      --muted:#5c667a; 
+      --accent:#18b26a; 
+      --ring:rgba(24,178,106,.4);
+      --touch:60px; 
+      --shadow:0 6px 20px rgba(0,0,0,.08); 
+      --field-green:#d7f5e0; 
+      --field-lines:#5cb377;
+    }
+    html,body{height:100%}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Arial,Helvetica,sans-serif;background:var(--bg);color:#0d1321}
+    .page{max-width:480px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom,0) + 96px)}
+
+    /* Header */
+    .brand{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+    .logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#18b26a,#24d58b);display:grid;place-items:center;box-shadow:var(--shadow)}
+    .logo svg{width:22px;height:22px}
+    .title{font-size:20px;font-weight:800}
+    .subtitle{color:var(--muted);font-size:14px;margin-top:2px}
+
+    /* Slider */
+    .club-wrap{margin:8px 0 18px}
+    .club-slider{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+    .club-slider::-webkit-scrollbar{display:none}
+    .club-card{flex:0 0 82%;border-radius:24px;padding:20px 16px;scroll-snap-align:center;position:relative;box-shadow:var(--shadow);min-height:164px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff}
+    .club-card.selected{outline:3px solid var(--accent); box-shadow:0 0 0 6px rgba(24,178,106,.15), var(--shadow)}
+    .club-name{font-size:48px;font-weight:1000;letter-spacing:1.2px;line-height:1.05;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.45);z-index:1}
+    .selected-badge{position:absolute;top:10px;left:10px;z-index:2;font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.7);border:1px solid rgba(0,0,0,.15);backdrop-filter:blur(6px);color:#000}
+    .grad{position:absolute;inset:0;border-radius:24px;filter:saturate(1.1) contrast(1.05)}
+    .club-card::after{content:"";position:absolute;inset:0;border-radius:24px;background:linear-gradient(180deg,rgba(0,0,0,.08),rgba(0,0,0,.45))}
+
+    /* Form */
+    form{display:grid;gap:12px;margin:10px 0 18px}
+    .field-input{display:grid;gap:6px}
+    label{font-size:13px;color:var(--muted)}
+    input{height:56px;border-radius:16px;border:1px solid rgba(0,0,0,.1);background:#ffffff;color:#111;padding:0 16px;font-size:16px;outline:none;transition:box-shadow .2s,border-color .2s}
+    input::placeholder{color:#8ea0c2}
+    input:focus{border-color:var(--ring);box-shadow:0 0 0 6px rgba(24,178,106,.12)}
+
+    /* Field */
+    .field-wrap{margin-top:24px;background:var(--card);border-radius:24px;padding:14px;box-shadow:var(--shadow)}
+    .field{position:relative;width:100%;aspect-ratio:10/16;border-radius:16px;background:radial-gradient(ellipse at 50% 50%,#dfffe8 0%,var(--field-green) 70%);overflow:hidden;border:2px solid rgba(0,0,0,.08)}
+    .field::before{content:"";position:absolute;inset:6px;border:2px solid var(--field-lines);border-radius:12px}
+    .half-line{position:absolute;left:6px;right:6px;top:50%;height:2px;background:var(--field-lines)}
+    .center-circle{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1/1;transform:translate(-50%,-50%);border:2px solid var(--field-lines);border-radius:50%}
+
+    /* Zones */
+    .zone{position:absolute;background:rgba(24,178,106,.15);outline:2px solid rgba(24,178,106,.6);opacity:0;transform:scale(.96);border-radius:10px;transition:opacity .25s,transform .25s;display:flex;align-items:center;justify-content:center;text-align:center;color:#07391d}
+    .zone.active{opacity:1;transform:scale(1)}
+    .zone-content{display:grid;gap:2px}
+    .zone-name{font-weight:900}
+    .zone-pos{opacity:.9}
+
+    /* Layout of zones */
+    .z-ST{left:32.5%; right:32.5%; top:4%; height:9%}
+    .z-LW{left:6%; width:26%; top:8%; height:18%}
+    .z-RW{right:6%; width:26%; top:8%; height:18%}
+    .z-CAM{left:22%; right:22%; top:19%; height:10%}
+    .z-CM{left:16%; right:16%; top:32%; height:10%}
+    .z-CDM{left:18%; right:18%; top:44%; height:9%}
+    .z-LB{left:6%; width:28%; top:62%; height:12%}
+    .z-RB{right:6%; width:28%; top:62%; height:12%}
+    .z-CB{left:26%; right:26%; top:56%; height:10%}
+    .z-GK{left:34%; right:34%; bottom:6%; height:10%}
+
+    /* Position buttons */
+    .pos-grid{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 6px}
+    .pos-btn{flex:1 1 calc(25% - 10px);min-width:calc(25% - 10px);height:var(--touch);border-radius:14px;background:#f2f4f7;color:#111;border:1px solid rgba(0,0,0,.08);display:grid;place-items:center;font-weight:800;letter-spacing:.5px;transition:transform .1s,border-color .2s,background .2s}
+    .pos-btn:active{transform:scale(.98)}
+    .pos-btn[aria-pressed="true"],.pos-btn.active{border-color:var(--ring);background:linear-gradient(180deg,#ffffff,#f2f2f2)}
+
+    /* Bottom CTA */
+    .cta-fixed{position:fixed;left:0;right:0;bottom:0;height:64px;border:none;background:linear-gradient(135deg,#18b26a,#24d58b);color:#fff;font-weight:900;font-size:18px;box-shadow:0 -6px 24px rgba(0,0,0,.15);display:block;width:100%;}
+
+    /* Success overlay */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .25s}
+    .overlay.show{opacity:1;pointer-events:auto}
+    .modal{width:220px;height:220px;background:#ffffff;border:1px solid rgba(0,0,0,.1);border-radius:28px;box-shadow:var(--shadow);display:grid;place-items:center;position:relative}
+    .pulse{position:absolute;inset:0;border-radius:28px;box-shadow:0 0 0 0 rgba(24,178,106,.35);animation:pulse 1.6s ease-out 1}
+    @keyframes pulse{to{box-shadow:0 0 0 36px rgba(24,178,106,0)}}
+    .check{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#33e38e,#18b26a);display:grid;place-items:center;box-shadow:0 12px 32px rgba(24,178,106,.4);animation:pop .45s cubic-bezier(.2,1,.2,1)}
+    @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+    .check svg{width:56px;height:56px;stroke:#fff;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:140;stroke-dashoffset:140;animation:draw .6s ease .25s forwards}
+    @keyframes draw{to{stroke-dashoffset:0}}
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header class="brand">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 12h6l2-8 2 16 2-8h4" stroke="#052011" stroke-width="2.5"/></svg></div>
+      <div><div class="title">Sports scholarship</div><div class="subtitle"></div></div>
+    </header>
+
+    <!-- 1) КЛУБЫ -->
+    <section class="club-wrap" aria-label="Топ‑клубы">
+      <div class="club-slider" id="clubSlider">
+        <article class="club-card"><span class="selected-badge" style="display:none"></span><div class="grad" style="background:linear-gradient(135deg,#FEBE10,#ffffff 60%)"></div><div class="club-name">REAL MADRID</div></article>
+        <article class="club-card"><span class="selected-badge" style="display:none"></span><div class="grad" style="background:linear-gradient(135deg,#A50044,#004D98 65%)"></div><div class="club-name">BARCELONA</div></article>
+        <article class="club-card"><span class="selected-badge" style="display:none"></span><div class="grad" style="background:linear-gradient(135deg,#6CABDD,#1C2C5B 70%)"></div><div class="club-name">MANCHESTER CITY</div></article>
+        <article class="club-card"><span class="selected-badge" style="display:none"></span><div class="grad" style="background:linear-gradient(135deg,#DC052D,#0066B2 70%)"></div><div class="club-name">BAYERN MUNICH</div></article>
+        <article class="club-card"><span class="selected-badge" style="display:none"></span><div class="grad" style="background:linear-gradient(135deg,#004170,#DA291C 70%)"></div><div class="club-name">PARIS SAINT‑GERMAIN</div></article>
+      </div>
+    </section>
+
+    <!-- 2) ИМЯ + EMAIL -->
+
+
+    <!-- 3) ВЫБОР ПОЗИЦИИ -->
+    <section class="field-wrap" aria-label="Выберите позицию">
+      <div class="field" id="pitch">
+        <div class="half-line"></div>
+        <div class="center-circle"></div>
+        <div class="zone z-GK" data-pos="GK"></div>
+        <div class="zone z-LB" data-pos="LB"></div>
+        <div class="zone z-CB" data-pos="CB"></div>
+        <div class="zone z-RB" data-pos="RB"></div>
+        <div class="zone z-CDM" data-pos="CDM"></div>
+        <div class="zone z-CM" data-pos="CM"></div>
+        <div class="zone z-CAM" data-pos="CAM"></div>
+        <div class="zone z-LW" data-pos="LW"></div>
+        <div class="zone z-RW" data-pos="RW"></div>
+        <div class="zone z-ST" data-pos="ST"></div>
+      </div>
+      <div class="pos-grid" role="group" aria-label="Позиции">
+        <button class="pos-btn" type="button" data-pos="GK">GK</button>
+        <button class="pos-btn" type="button" data-pos="LB">LB</button>
+        <button class="pos-btn" type="button" data-pos="CB">CB</button>
+        <button class="pos-btn" type="button" data-pos="RB">RB</button>
+        <button class="pos-btn" type="button" data-pos="CDM">CDM</button>
+        <button class="pos-btn" type="button" data-pos="CM">CM</button>
+        <button class="pos-btn" type="button" data-pos="CAM">CAM</button>
+        <button class="pos-btn" type="button" data-pos="LW">LW</button>
+        <button class="pos-btn" type="button" data-pos="RW">RW</button>
+        <button class="pos-btn" type="button" data-pos="ST">ST</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 4) Зафиксированная кнопка отправки снизу -->
+  <button class="cta-fixed" type="submit" form="leadForm">Get insights</button>
+
+  <!-- Success Modal -->
+  <div class="overlay" id="successOverlay" aria-hidden="true">
+    <div class="modal">
+      <div class="pulse"></div>
+      <div class="check"><svg viewBox="0 0 64 64"><path d="M16 34l11 11 21-24"/></svg></div>
+      <span class="sr-only"></span>
+    </div>
+  </div>
+
+<script>
+  // Club selection: outline + badge with club name
+  (function () {
+    const slider = document.getElementById('clubSlider');
+    const cards = Array.from(slider.querySelectorAll('.club-card'));
+    function select(card) {
+      cards.forEach(c => {
+        c.classList.remove('selected');
+        const b = c.querySelector('.selected-badge');
+        if (b) { b.style.display = 'none'; b.textContent = ''; }
+      });
+      card.classList.add('selected');
+      const name = card.querySelector('.club-name')?.textContent?.trim() || '';
+      const badge = card.querySelector('.selected-badge');
+      if (badge) { badge.style.display = 'inline-block'; badge.textContent = name; }
+      const r = card.getBoundingClientRect();
+      slider.scrollBy({ left: r.left + r.width / 2 - window.innerWidth / 2, behavior: 'smooth' });
+    }
+    cards.forEach(c => c.addEventListener('click', () => select(c)));
+  })();
+
+  // Positions: show only position label inside highlighted zone
+  (function () {
+    let currentPos = '';
+    const buttons = document.querySelectorAll('.pos-btn');
+    const zones = document.querySelectorAll('.zone');
+
+    function render() {
+      zones.forEach(z => {
+        if (z.dataset.pos === currentPos) {
+          z.classList.add('active');
+          z.innerHTML = `<div class="zone-content"><div class="zone-pos">${currentPos}</div></div>`;
+        } else {
+          z.classList.remove('active');
+          z.innerHTML = '';
+        }
+      });
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pos === currentPos)));
+    }
+
+    buttons.forEach(btn => btn.addEventListener('click', () => { currentPos = btn.dataset.pos; render(); }));
+  })();
+
+  // Show success overlay (checkmark) after button click
+  (function () {
+    const cta = document.querySelector('.cta-fixed');
+    const overlay = document.getElementById('successOverlay');
+
+    cta.addEventListener('click', () => {
+      overlay.classList.add('show');
+      overlay.removeAttribute('aria-hidden');
+
+      // скрыть автоматически через 1.6 сек
+      setTimeout(() => {
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden', 'true');
+      }, 1600);
+    });
+
+    // закрытие по клику на фон
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) {
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden', 'true');
+      }
+    });
+  })();
+</script>
+
+</body>
+</html>
